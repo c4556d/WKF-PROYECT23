@@ -14,6 +14,326 @@ local WalkFling = {
     OriginalVelocity = nil
 }
 
+-- ============================================
+-- SISTEMA DE DETECCIÓN DE AMENAZAS
+-- ============================================
+
+local ThreatSystem = {
+    Enabled = true,
+    Threats = {}, -- {playerId = {data}}
+    Logs = {}, -- Historial de amenazas
+    MaxLogs = 50,
+    ScanInterval = 0.5, -- Escanear cada 0.5 segundos
+    LastScan = 0,
+    SuspiciousAnimations = {
+        "rbxassetid://111690502769166",
+        "rbxassetid://134342887886590",
+        "rbxassetid://126139435478017",
+        "rbxassetid://92227508203606",
+        "rbxassetid://121255258198847",
+        "rbxassetid://114688907433947",
+        "rbxassetid://121648245959914",
+        "rbxassetid://76416889293101",
+        "rbxassetid://113166804994920"
+    },
+    ActiveAttack = false,
+    OriginalPosition = nil
+}
+
+-- Datos de jugadores rastreados
+local TrackedPlayers = {} -- {userId = {character, rootPart, humanoid, lastPosition, animations}}
+
+-- Función para verificar si una animación es sospechosa
+local function IsSuspiciousAnimation(animationId)
+    for _, susId in ipairs(ThreatSystem.SuspiciousAnimations) do
+        if animationId == susId or animationId:find(susId:gsub("rbxassetid://", "")) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Función para obtener animaciones activas de un jugador
+local function GetActiveAnimations(humanoid)
+    local activeAnims = {}
+    
+    if not humanoid or not humanoid:FindFirstChild("Animator") then
+        return activeAnims
+    end
+    
+    local animator = humanoid.Animator
+    local tracks = animator:GetPlayingAnimationTracks()
+    
+    for _, track in ipairs(tracks) do
+        if track.IsPlaying and track.Animation then
+            local animId = track.Animation.AnimationId
+            table.insert(activeAnims, animId)
+        end
+    end
+    
+    return activeAnims
+end
+
+-- Función para verificar si un jugador tiene animación sospechosa
+local function HasSuspiciousAnimation(humanoid)
+    local animations = GetActiveAnimations(humanoid)
+    
+    for _, animId in ipairs(animations) do
+        if IsSuspiciousAnimation(animId) then
+            return true, animId
+        end
+    end
+    
+    return false, nil
+end
+
+-- Función para calcular distancia entre dos posiciones
+local function CalculateDistance(pos1, pos2)
+    return (pos1 - pos2).Magnitude
+end
+
+-- Función para rastrear un jugador
+local function TrackPlayer(player)
+    if player == LP then return end -- No rastrear al usuario del script
+    
+    local character = player.Character
+    if not character then return end
+    
+    local rootPart = character:FindFirstChild("HumanoidRootPart")
+    local humanoid = character:FindFirstChild("Humanoid")
+    
+    if not rootPart or not humanoid then return end
+    
+    TrackedPlayers[player.UserId] = {
+        player = player,
+        character = character,
+        rootPart = rootPart,
+        humanoid = humanoid,
+        lastPosition = rootPart.Position,
+        animations = GetActiveAnimations(humanoid),
+        closePlayerStart = nil, -- Tiempo en que empezó a estar cerca
+        closePlayerId = nil -- ID del jugador cercano
+    }
+end
+
+-- Función para registrar amenaza en logs
+local function LogThreat(threat)
+    table.insert(ThreatSystem.Logs, 1, {
+        timestamp = os.time(),
+        timeString = os.date("%H:%M:%S"),
+        threat = threat,
+        status = threat.status or "pending"
+    })
+    
+    -- Mantener máximo de logs
+    while #ThreatSystem.Logs > ThreatSystem.MaxLogs do
+        table.remove(ThreatSystem.Logs)
+    end
+    
+    print("[ThreatSystem] ⚠️ Nueva amenaza registrada:", threat.player1Name, "y", threat.player2Name)
+end
+
+-- Función para encontrar pares de jugadores cercanos
+local function FindClosePlayers()
+    local threats = {}
+    
+    for userId1, data1 in pairs(TrackedPlayers) do
+        for userId2, data2 in pairs(TrackedPlayers) do
+            if userId1 < userId2 then -- Evitar duplicados
+                local distance = CalculateDistance(data1.rootPart.Position, data2.rootPart.Position)
+                
+                if distance < 4 then
+                    -- Verificar animaciones sospechosas
+                    local hasSus1, anim1 = HasSuspiciousAnimation(data1.humanoid)
+                    local hasSus2, anim2 = HasSuspiciousAnimation(data2.humanoid)
+                    
+                    -- Crear clave única para este par
+                    local pairKey = userId1 .. "_" .. userId2
+                    
+                    -- Verificar si ya estaban cerca
+                    if not ThreatSystem.Threats[pairKey] then
+                        -- Primera vez que están cerca
+                        ThreatSystem.Threats[pairKey] = {
+                            player1 = data1.player,
+                            player2 = data2.player,
+                            player1Name = data1.player.DisplayName or data1.player.Name,
+                            player2Name = data2.player.DisplayName or data2.player.Name,
+                            startTime = tick(),
+                            distance = distance,
+                            hasSuspiciousAnim1 = hasSus1,
+                            hasSuspiciousAnim2 = hasSus2,
+                            suspiciousAnim1 = anim1,
+                            suspiciousAnim2 = anim2,
+                            meetsRequirements = false,
+                            missingRequirements = {}
+                        }
+                    else
+                        -- Actualizar datos
+                        local threat = ThreatSystem.Threats[pairKey]
+                        threat.distance = distance
+                        threat.hasSuspiciousAnim1 = hasSus1
+                        threat.hasSuspiciousAnim2 = hasSus2
+                        threat.suspiciousAnim1 = anim1
+                        threat.suspiciousAnim2 = anim2
+                        
+                        local timeClose = tick() - threat.startTime
+                        
+                        -- Verificar requisitos
+                        local missing = {}
+                        local meetsAll = true
+                        
+                        -- Req 1: Distancia menor a 4 studs (ya cumplida)
+                        -- Req 2: Al menos uno tiene animación sospechosa
+                        if not hasSus1 and not hasSus2 then
+                            table.insert(missing, "Ninguno tiene animación sospechosa")
+                            meetsAll = false
+                        end
+                        
+                        -- Req 3: Han estado pegados menos de 10 segundos (si pasan 10, es amenaza confirmada)
+                        if timeClose >= 10 then
+                            if meetsAll then
+                                -- ✅ AMENAZA CONFIRMADA - EJECUTAR ATAQUE
+                                threat.meetsRequirements = true
+                                threat.status = "confirmed"
+                                LogThreat(threat)
+                                
+                                -- Ejecutar neutralización
+                                task.spawn(function()
+                                    NeutralizeThreat(threat, pairKey)
+                                end)
+                            else
+                                -- ❌ NO CUMPLE REQUISITOS - SOLO ALERTAR
+                                threat.meetsRequirements = false
+                                threat.missingRequirements = missing
+                                threat.status = "incomplete"
+                                LogThreat(threat)
+                            end
+                            
+                            -- Remover de amenazas activas
+                            ThreatSystem.Threats[pairKey] = nil
+                        else
+                            threat.missingRequirements = missing
+                        end
+                    end
+                else
+                    -- Ya no están cerca, resetear
+                    local pairKey = userId1 .. "_" .. userId2
+                    if ThreatSystem.Threats[pairKey] then
+                        ThreatSystem.Threats[pairKey] = nil
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- Función para neutralizar amenaza
+function NeutralizeThreat(threat, pairKey)
+    if ThreatSystem.ActiveAttack then
+        print("[ThreatSystem] ⚠️ Ya hay un ataque activo")
+        return
+    end
+    
+    ThreatSystem.ActiveAttack = true
+    
+    print("[ThreatSystem] 🔴 NEUTRALIZANDO AMENAZA:", threat.player1Name, "y", threat.player2Name)
+    
+    local character = LP.Character
+    if not character then
+        ThreatSystem.ActiveAttack = false
+        return
+    end
+    
+    local rootPart = character:FindFirstChild("HumanoidRootPart")
+    if not rootPart then
+        ThreatSystem.ActiveAttack = false
+        return
+    end
+    
+    -- Guardar posición original
+    ThreatSystem.OriginalPosition = rootPart.CFrame
+    
+    -- Seleccionar target (jugador 1 por defecto)
+    local targetPlayer = threat.player1
+    local targetChar = targetPlayer.Character
+    local targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+    
+    if not targetRoot then
+        targetPlayer = threat.player2
+        targetChar = targetPlayer.Character
+        targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+    end
+    
+    if not targetRoot then
+        print("[ThreatSystem] ❌ No se pudo encontrar target")
+        ThreatSystem.ActiveAttack = false
+        return
+    end
+    
+    -- Equipar todas las tools
+    local equippedTools = {}
+    for _, tool in ipairs(LP.Backpack:GetChildren()) do
+        if tool:IsA("Tool") then
+            pcall(function()
+                tool.Parent = character
+                table.insert(equippedTools, tool)
+            end)
+        end
+    end
+    
+    -- Activar fling con poder 5000
+    WalkFling.Power = 5000
+    if not WalkFling.Enabled then
+        EnableWalkFling()
+    end
+    
+    -- Loop goto durante 5 segundos
+    local attackStart = tick()
+    local loopConnection
+
+    loopConnection = RunService.Heartbeat:Connect(function()
+        if tick() - attackStart >= 5 then
+            -- Terminar ataque
+            loopConnection:Disconnect()
+            
+            -- Volver a posición original
+            if ThreatSystem.OriginalPosition then
+                pcall(function()
+                    rootPart.CFrame = ThreatSystem.OriginalPosition
+                end)
+            end
+            
+            -- Desequipar tools
+            for _, tool in ipairs(equippedTools) do
+                pcall(function()
+                    tool.Parent = LP.Backpack
+                end)
+            end
+            
+            -- Actualizar log
+            for i, log in ipairs(ThreatSystem.Logs) do
+                if log.threat == threat then
+                    log.status = "neutralized"
+                    log.threat.status = "neutralized"
+                    break
+                end
+            end
+            
+            ThreatSystem.ActiveAttack = false
+            print("[ThreatSystem] ✅ Amenaza neutralizada")
+            
+            return
+        end
+        
+        -- Teletransportarse al target
+        if targetRoot and targetRoot.Parent then
+            pcall(function()
+                rootPart.CFrame = targetRoot.CFrame * CFrame.new(0, 0, 2)
+            end)
+        end
+    end)
+end
+
 -- Función para activar Walk Fling
 local function EnableWalkFling()
     if WalkFling.Enabled then return end

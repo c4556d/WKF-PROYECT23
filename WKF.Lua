@@ -541,11 +541,283 @@ PowerUpButton.Font = Enum.Font.GothamBold
 PowerUpButton.TextSize = 16
 PowerUpButton.Parent = MainFrame
 
-local PowerUpCorner = Instance.new("UICorner")
-PowerUpCorner.CornerRadius = UDim.new(0, 6)
-PowerUpCorner.Parent = PowerUpButton
+-- ============================================
+-- CONTENIDO PRINCIPAL - TABS
+-- ============================================
 
--- Función para actualizar UI
+-- Fling Content (TAB 1) - Contenido existente
+local FlingContent = Instance.new("Frame")
+FlingContent.Name = "FlingContent"
+FlingContent.Size = UDim2.new(1, -20, 1, -110)
+FlingContent.Position = UDim2.new(0, 10, 0, 100)
+FlingContent.BackgroundTransparency = 1
+FlingContent.Visible = true
+FlingContent.Parent = MainFrame
+
+-- Stats Label
+local StatsLabel = Instance.new("TextLabel")
+StatsLabel.Name = "StatsLabel"
+StatsLabel.Size = UDim2.new(1, 0, 0, 40)
+StatsLabel.Position = UDim2.new(0, 0, 0, 0)
+StatsLabel.BackgroundTransparency = 1
+StatsLabel.Text = "📊 Threat System\nActive: " .. tostring(#ThreatSystem.Threats) .. " | Logs: " .. tostring(#ThreatSystem.Logs)
+StatsLabel.TextColor3 = Color3.fromRGB(180, 180, 185)
+StatsLabel.Font = Enum.Font.Gotham
+StatsLabel.TextSize = 10
+StatsLabel.TextWrapped = true
+StatsLabel.TextYAlignment = Enum.TextYAlignment.Top
+StatsLabel.Parent = FlingContent
+
+-- ============================================
+-- LOGS CONTENT (TAB 2) - VERSION COMPLETA
+-- ============================================
+
+local LogsContent = Instance.new("Frame")
+LogsContent.Name = "LogsContent"
+LogsContent.Size = UDim2.new(1, -20, 1, -110)
+LogsContent.Position = UDim2.new(0, 10, 0, 100)
+LogsContent.BackgroundTransparency = 1
+LogsContent.Visible = false
+LogsContent.Parent = MainFrame
+
+print("✅ LogsContent creado")
+
+-- Scroll Frame para logs
+local LogsScroll = Instance.new("ScrollingFrame")
+LogsScroll.Name = "LogsScroll"
+LogsScroll.Size = UDim2.new(1, 0, 1, -50)
+LogsScroll.Position = UDim2.new(0, 0, 0, 0)
+LogsScroll.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+LogsScroll.BorderSizePixel = 0
+LogsScroll.ScrollBarThickness = 4
+LogsScroll.ScrollBarImageColor3 = Color3.fromRGB(100, 200, 255)
+LogsScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+LogsScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y -- NUEVO: Auto-resize
+LogsScroll.Parent = LogsContent
+
+print("✅ LogsScroll creado")
+
+local LogsScrollCorner = Instance.new("UICorner")
+LogsScrollCorner.CornerRadius = UDim.new(0, 8)
+LogsScrollCorner.Parent = LogsScroll
+
+local LogsLayout = Instance.new("UIListLayout")
+LogsLayout.Padding = UDim.new(0, 5)
+LogsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+LogsLayout.Parent = LogsScroll
+
+-- Padding interno
+local LogsPadding = Instance.new("UIPadding")
+LogsPadding.PaddingTop = UDim.new(0, 5)
+LogsPadding.PaddingBottom = UDim.new(0, 5)
+LogsPadding.PaddingLeft = UDim.new(0, 5)
+LogsPadding.PaddingRight = UDim.new(0, 5)
+LogsPadding.Parent = LogsScroll
+
+-- Label cuando no hay logs
+local NoLogsLabel = Instance.new("TextLabel")
+NoLogsLabel.Name = "NoLogsLabel"
+NoLogsLabel.Size = UDim2.new(1, 0, 1, -50)
+NoLogsLabel.Position = UDim2.new(0, 0, 0, 0)
+NoLogsLabel.BackgroundTransparency = 1
+NoLogsLabel.Text = "📋 No hay registros\n\nEl sistema detectará amenazas automáticamente"
+NoLogsLabel.TextColor3 = Color3.fromRGB(120, 120, 125)
+NoLogsLabel.Font = Enum.Font.Gotham
+NoLogsLabel.TextSize = 12
+NoLogsLabel.TextWrapped = true
+NoLogsLabel.Visible = true
+NoLogsLabel.Parent = LogsContent
+
+-- Botón Clear Logs
+local ClearLogsButton = Instance.new("TextButton")
+ClearLogsButton.Name = "ClearLogsButton"
+ClearLogsButton.Size = UDim2.new(1, 0, 0, 40)
+ClearLogsButton.Position = UDim2.new(0, 0, 1, -40)
+ClearLogsButton.BackgroundColor3 = Color3.fromRGB(200, 70, 70)
+ClearLogsButton.Text = "🗑️ CLEAR LOGS"
+ClearLogsButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ClearLogsButton.Font = Enum.Font.GothamBold
+ClearLogsButton.TextSize = 12
+ClearLogsButton.Parent = LogsContent
+
+local ClearLogsCorner = Instance.new("UICorner")
+ClearLogsCorner.CornerRadius = UDim.new(0, 8)
+ClearLogsCorner.Parent = ClearLogsButton
+
+print("✅ ClearLogsButton creado")
+
+-- ============================================
+-- TABS BUTTONS
+-- ============================================
+
+local TabsContainer = Instance.new("Frame")
+TabsContainer.Name = "TabsContainer"
+TabsContainer.Size = UDim2.new(1, 0, 0, 30)
+TabsContainer.Position = UDim2.new(0, 0, 0, 35)
+TabsContainer.BackgroundTransparency = 1
+TabsContainer.Parent = MainFrame
+
+local TabsContainerCorner = Instance.new("UICorner")
+TabsContainerCorner.CornerRadius = UDim.new(0, 8)
+TabsContainerCorner.Parent = TabsContainer
+
+local TabsLayout = Instance.new("UIListLayout")
+TabsLayout.FillDirection = Enum.FillDirection.Horizontal
+TabsLayout.Padding = UDim.new(0, 2)
+TabsLayout.Parent = TabsContainer
+
+-- Tab Fling
+local FlingTab = Instance.new("TextButton")
+FlingTab.Name = "FlingTab"
+FlingTab.Size = UDim2.new(0.5, -1, 1, 0)
+FlingTab.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+FlingTab.Text = "⚡ FLING"
+FlingTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+FlingTab.Font = Enum.Font.GothamBold
+FlingTab.TextSize = 12
+FlingTab.Parent = TabsContainer
+
+local FlingTabCorner = Instance.new("UICorner")
+FlingTabCorner.CornerRadius = UDim.new(0, 8)
+FlingTabCorner.Parent = FlingTab
+
+-- Tab Logs
+local LogsTab = Instance.new("TextButton")
+LogsTab.Name = "LogsTab"
+LogsTab.Size = UDim2.new(0.5, -1, 1, 0)
+LogsTab.BackgroundColor3 = Color3.fromRGB(50, 50, 55)
+LogsTab.Text = "📋 LOGS"
+LogsTab.TextColor3 = Color3.fromRGB(150, 150, 150)
+LogsTab.Font = Enum.Font.GothamBold
+LogsTab.TextSize = 12
+LogsTab.Parent = TabsContainer
+
+local LogsTabCorner = Instance.new("UICorner")
+LogsTabCorner.CornerRadius = UDim.new(0, 8)
+LogsTabCorner.Parent = LogsTab
+
+-- ============================================
+-- FUNCIONES DE ACTUALIZACIÓN
+-- ============================================
+
+-- Función para actualizar estadísticas
+local function UpdateStats()
+    StatsLabel.Text = "📊 Threat System\nActive: " .. tostring(#ThreatSystem.Threats) .. " | Logs: " .. tostring(#ThreatSystem.Logs)
+end
+
+-- Función para crear entradas de log
+local function CreateLogEntry(logData)
+    local logEntry = Instance.new("Frame")
+    logEntry.Name = "LogEntry"
+    logEntry.Size = UDim2.new(1, 0, 0, 80) -- Aumentado para más información
+    logEntry.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+    logEntry.BorderSizePixel = 0
+    logEntry.Parent = LogsScroll
+
+    local logCorner = Instance.new("UICorner")
+    logCorner.CornerRadius = UDim.new(0, 6)
+    logCorner.Parent = logEntry
+
+    -- Layout para contenido del log
+    local logLayout = Instance.new("UIListLayout")
+    logLayout.Padding = UDim.new(0, 2)
+    logLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    logLayout.Parent = logEntry
+
+    -- Padding para el log
+    local logPadding = Instance.new("UIPadding")
+    logPadding.PaddingTop = UDim.new(0, 5)
+    logPadding.PaddingBottom = UDim.new(0, 5)
+    logPadding.PaddingLeft = UDim.new(0, 5)
+    logPadding.PaddingRight = UDim.new(0, 5)
+    logPadding.Parent = logEntry
+
+    -- Header con info básica
+    local headerLabel = Instance.new("TextLabel")
+    headerLabel.Name = "HeaderLabel"
+    headerLabel.Size = UDim2.new(1, 0, 0, 20)
+    headerLabel.BackgroundTransparency = 1
+    headerLabel.Text = "[" .. logData.timeString .. "] " .. logData.threat.player1Name .. " ↔ " .. logData.threat.player2Name
+    headerLabel.TextColor3 = Color3.fromRGB(200, 200, 100) -- Amarillo para visibilidad
+    headerLabel.Font = Enum.Font.GothamBold
+    headerLabel.TextSize = 11
+    headerLabel.TextXAlignment = Enum.TextXAlignment.Left
+    headerLabel.Parent = logEntry
+
+    -- Status detallado
+    local statusLabel = Instance.new("TextLabel")
+    statusLabel.Name = "StatusLabel"
+    statusLabel.Size = UDim2.new(1, 0, 0, 15)
+    statusLabel.BackgroundTransparency = 1
+    statusLabel.Text = "Status: " .. (logData.status or "unknown")
+    statusLabel.TextColor3 = Color3.fromRGB(150, 200, 150)
+    statusLabel.Font = Enum.Font.Gotham
+    statusLabel.TextSize = 9
+    statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+    statusLabel.Parent = logEntry
+
+    -- Distancia
+    local distanceLabel = Instance.new("TextLabel")
+    distanceLabel.Name = "DistanceLabel"
+    distanceLabel.Size = UDim2.new(1, 0, 0, 15)
+    distanceLabel.BackgroundTransparency = 1
+    distanceLabel.Text = "Distance: " .. string.format("%.2f", logData.threat.distance or 0) .. " studs"
+    distanceLabel.TextColor3 = Color3.fromRGB(150, 180, 220)
+    distanceLabel.Font = Enum.Font.Gotham
+    distanceLabel.TextSize = 9
+    distanceLabel.TextXAlignment = Enum.TextXAlignment.Left
+    distanceLabel.Parent = logEntry
+
+    -- Requisitos faltantes o cumplidos
+    local reqsLabel = Instance.new("TextLabel")
+    reqsLabel.Name = "ReqsLabel"
+    reqsLabel.Size = UDim2.new(1, 0, 0, 20)
+    reqsLabel.BackgroundTransparency = 1
+    reqsLabel.Text = "Missing: " .. (logData.threat.missingRequirements and table.concat(logData.threat.missingRequirements, ", ") or "None")
+    reqsLabel.TextColor3 = Color3.fromRGB(220, 150, 150)
+    reqsLabel.Font = Enum.Font.Gotham
+    reqsLabel.TextSize = 9
+    reqsLabel.TextWrapped = true
+    reqsLabel.TextXAlignment = Enum.TextXAlignment.Left
+    reqsLabel.Parent = logEntry
+
+    -- Cambiar color según estado
+    if logData.status == "confirmed" then
+        headerLabel.TextColor3 = Color3.fromRGB(255, 100, 100) -- Rojo para confirmado
+        statusLabel.TextColor3 = Color3.fromRGB(255, 150, 150)
+    elseif logData.status == "neutralized" then
+        headerLabel.TextColor3 = Color3.fromRGB(100, 255, 150) -- Verde para neutralizado
+        statusLabel.TextColor3 = Color3.fromRGB(150, 255, 150)
+    end
+end
+
+-- Función para actualizar todos los logs
+local function UpdateLogs()
+    -- Limpiar logs anteriores
+    for _, child in ipairs(LogsScroll:GetChildren()) do
+        if child:IsA("Frame") and child.Name == "LogEntry" then
+            child:Destroy()
+        end
+    end
+    
+    -- Mostrar/ocultar mensaje "No hay logs"
+    if #ThreatSystem.Logs == 0 then
+        NoLogsLabel.Visible = true
+        LogsScroll.Visible = false
+    else
+        NoLogsLabel.Visible = false
+        LogsScroll.Visible = true
+        
+        -- Crear entries para cada log
+        for _, logData in ipairs(ThreatSystem.Logs) do
+            CreateLogEntry(logData)
+        end
+    end
+    
+    print("📋 Logs actualizados. Total:", #ThreatSystem.Logs)
+end
+
+-- Función para actualizar UI completa
 local function UpdateUI()
     if WalkFling.Enabled then
         ToggleButton.Text = "✅ ENABLED"
@@ -555,7 +827,38 @@ local function UpdateUI()
         ToggleButton.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
     end
     PowerLabel.Text = "Power: " .. WalkFling.Power
+    
+    -- Actualizar también stats y logs
+    UpdateStats()
+    UpdateLogs()
 end
+
+-- Eventos de tabs
+FlingTab.MouseButton1Click:Connect(function()
+    FlingTab.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+    FlingTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+    LogsTab.BackgroundColor3 = Color3.fromRGB(50, 50, 55)
+    LogsTab.TextColor3 = Color3.fromRGB(150, 150, 150)
+    FlingContent.Visible = true
+    LogsContent.Visible = false
+end)
+
+LogsTab.MouseButton1Click:Connect(function()
+    LogsTab.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+    LogsTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+    FlingTab.BackgroundColor3 = Color3.fromRGB(50, 50, 55)
+    FlingTab.TextColor3 = Color3.fromRGB(150, 150, 150)
+    LogsContent.Visible = true
+    FlingContent.Visible = false
+    UpdateLogs() -- Actualizar logs cuando se muestre la pestaña
+end)
+
+-- Evento clear logs
+ClearLogsButton.MouseButton1Click:Connect(function()
+    ThreatSystem.Logs = {}
+    UpdateLogs()
+    print("🗑️ Logs cleared")
+end)
 
 -- Eventos de botones
 ToggleButton.MouseButton1Click:Connect(function()
@@ -616,6 +919,86 @@ LP.CharacterAdded:Connect(function()
         UpdateUI()
     end
 end)
+
+-- ============================================
+-- SISTEMA DE ESCANEADO AUTOMÁTICO
+-- ============================================
+
+-- Conectar el sistema de escaneo
+game:GetService("RunService").Heartbeat:Connect(function()
+    if ThreatSystem.Enabled then
+        local now = tick()
+        if now - ThreatSystem.LastScan >= ThreatSystem.ScanInterval then
+            ThreatSystem.LastScan = now
+            
+            -- Rastrear jugadores existentes
+            for _, player in ipairs(Players:GetPlayers()) do
+                if player ~= LP and player.Character then
+                    TrackPlayer(player)
+                end
+            end
+            
+            -- Encontrar jugadores cercanos
+            FindClosePlayers()
+            
+            -- Actualizar UI
+            UpdateUI()
+        end
+    end
+end)
+
+-- ============================================
+-- DEBUG Y VERIFICACIÓN DE UI
+-- ============================================
+
+print("=== THREAT SYSTEM DEBUG ===")
+print("MainFrame exists:", MainFrame ~= nil)
+print("FlingContent exists:", FlingContent ~= nil)
+print("LogsContent exists:", LogsContent ~= nil)
+print("LogsScroll exists:", LogsScroll ~= nil)
+print("FlingContent visible:", FlingContent.Visible)
+print("LogsContent visible:", LogsContent.Visible)
+print("===========================")
+
+-- Forzar que LogsContent esté correctamente configurado
+if LogsContent then
+    LogsContent.Size = UDim2.new(1, -20, 1, -110)
+    LogsContent.Position = UDim2.new(0, 10, 0, 100)
+    LogsContent.BackgroundTransparency = 1
+    LogsContent.Visible = false -- Empieza oculto (tab fling es default)
+    
+    print("✅ LogsContent configurado correctamente")
+end
+
+if LogsScroll then
+    LogsScroll.Size = UDim2.new(1, 0, 1, -50)
+    LogsScroll.Position = UDim2.new(0, 0, 0, 0)
+    LogsScroll.Visible = true
+    
+    print("✅ LogsScroll configurado correctamente")
+end
+
+-- Test: Crear un log de prueba para verificar
+task.wait(2)
+print("Creando log de prueba...")
+
+local testLog = {
+    timestamp = os.time(),
+    timeString = os.date("%H:%M:%S"),
+    threat = {
+        player1Name = "TestPlayer1",
+        player2Name = "TestPlayer2",
+        distance = 3.5,
+        missingRequirements = {"Sin animación sospechosa"},
+        status = "incomplete"
+    },
+    status = "incomplete"
+}
+
+table.insert(ThreatSystem.Logs, testLog)
+UpdateLogs()
+
+print("✅ Log de prueba creado. Cambia al tab LOGS para verlo.")
 
 print("[WalkFling] ✅ Script loaded")
 print("[WalkFling] Use the UI to toggle on/off")
